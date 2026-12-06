@@ -20,6 +20,10 @@
 - [x] 2.5 版が 22 のまま残っている箇所が無いことを、リポジトリを横断して確かめる
   - `nodejs22` / `Node 22` / `>=22` などで横断し、残っているのは lockfile の中の依存自身の `engines`（astro の `>=22.12.0` など）と、archive 済みの change の記録だけ。
 
+- [x] 2.6 両環境の `versions.tf` で AWS プロバイダの制約を `~> 6.75` に上げ、lockfile を 6.75.0 にする（design 決定3a）
+  - 4.1 の plan で、6.57.1 が `nodejs26.x` を runtime の検証で拒んだことから足したタスク。
+  - lockfile は linux / darwin の amd64・arm64 のハッシュを持たせた。`init -upgrade` が一緒に上げた archive（2.8.0 → 2.8.1）は元に戻してある。
+
 ## 3. 手元で確かめる
 
 - [x] 3.1 Node 26 で依存を入れ直し、`npm run check` が 1.2 と同じ結果になることを確かめる
@@ -30,11 +34,20 @@
 
 ## 4. staging
 
-- [ ] 4.1 `terraform plan` で、変わるのが2関数の `runtime` だけであることを確かめてから `terraform apply` する
-- [ ] 4.2 適用の後に `terraform plan` が差分を出さないことを確かめる。配布物は作り直さない（design 決定3）
-- [ ] 4.3 1.4 の写真の元写真をアップロード用バケットで自分自身へコピーし直して変換を起こし、4サイズが 1.4 と一致すること、目録の `createdAt` が動いていないことを確かめる
-- [ ] 4.4 編集アプリケーションの `/login` が応答し、`/auth/login` が Google へ転送することを確かめる
-- [ ] 4.5 このブランチを `--source-version` に指定して公開手続きを起動し、Node 26 でビルドと配信が通ることを確かめる
+- [x] 4.1 `terraform plan` で、変わるのが2関数の `runtime` だけであることを確かめてから `terraform apply` する
+  - 最初の plan は、プロバイダ 6.57.1 が `nodejs26.x` を拒んで失敗した（2.6）。6.75.0 にしたあとの plan は `0 to add, 2 to change, 0 to destroy` で、変わるのは2関数の `runtime` だけ。
+- [x] 4.2 適用の後に `terraform plan` が差分を出さないことを確かめる。配布物は作り直さない（design 決定3）
+  - `No changes`。2関数の `CodeSha256` は適用の前に取り寄せた配布物のものと同じで、コードは触れられていない。
+- [x] 4.3 1.4 の写真の元写真をアップロード用バケットで自分自身へコピーし直して変換を起こし、4サイズが 1.4 と一致すること、目録の `createdAt` が動いていないことを確かめる
+  - ログに `INIT_START Runtime Version: nodejs:26.mainline.v97`。コピーから約9秒で4サイズが作り直され、4つとも 1.4 と1バイトも違わない。
+  - 目録で変わったのは `renderedAt` と `updatedAt` だけ。`createdAt` は `2026-08-14T04:51:34.111Z` のまま。`exif` はマップの並びが違って見えるだけで、値は同じ。
+  - アップロード用バケットはバージョニングされているので、コピーの前の元写真も旧版として残っている。
+- [x] 4.4 編集アプリケーションの `/login` が応答し、`/auth/login` が Google へ転送することを確かめる
+  - `/login` が 200、`/auth/login` が `accounts.google.com` への 302（`redirect_uri` は `admin.dev.apkas.net/auth/callback`）、`/` が `/login` への 302、`/_astro/` の CSS が 200。ログに `nodejs:26.mainline.v97` での起動。
+- [x] 4.5 このブランチを `--source-version` に指定して公開手続きを起動し、Node 26 でビルドと配信が通ることを確かめる
+  - `nodejs` の `26` が選ばれ、`v26.13.0` で 409 ページを作って配信まで通った（31 秒）。
+  - 配信後の S3 の 772 オブジェクトは、キーの集合も ETag（MD5）も手元の Node 26 のビルドと一致する。手元のビルドは 3.2 で Node 22 のものと一致しているので、ボタンから配っても Node 22 のときと同じサイトが出る。
+  - CodeBuild の npm も esbuild の postinstall について 3.1 と同じ警告を出す。
 
 ## 5. production
 

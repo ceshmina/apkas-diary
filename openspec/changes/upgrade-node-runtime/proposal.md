@@ -42,6 +42,10 @@ Node.js 22 そのものも 2027-04-30 に upstream のサポートを終える�
 - `terraform/modules/editor/main.tf`: `aws_lambda_function.editor` の `runtime`。
 - 適用はランタイムの設定だけを変え、コードには触れない（`filename` / `source_code_hash` は `ignore_changes` にある）。載っている配布物を作り直さずに Node 26 で動かす。作り直すと依存の版まで動くためで、理由は design 決定3。
 
+**Terraform**
+
+- `terraform/envs/{staging,production}/versions.tf` と `.terraform.lock.hcl`: AWS プロバイダを 6.57.1 から 6.75.0 へ。6.57.1 は `nodejs26.x` を受け付けない（design 決定3a）。
+
 **公開手続き**
 
 - `buildspec.yml`: `runtime-versions`。CodeBuild は GitHub の `main` から取るので、ボタンから配るものが Node 26 になるのはマージの後である。
