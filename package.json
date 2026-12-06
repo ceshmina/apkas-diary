@@ -5,7 +5,7 @@
   "type": "module",
   "description": "個人の日記サイト。DynamoDB を正として静的サイトを生成し、S3 + CloudFront で配信する。",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "astro dev",

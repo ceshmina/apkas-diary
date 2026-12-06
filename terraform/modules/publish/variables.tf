@@ -114,7 +114,7 @@ variable "compute_type" {
 
 variable "build_image" {
   description = <<-EOT
-    ビルドに使うイメージ。Node 22 を持つ ARM の標準イメージ。
+    ビルドに使うイメージ。Node 26 を持つ ARM の標準イメージ。
 
     arm64 を選ぶのは、既存の Lambda 2つと揃うことと、同じ性能あたりの
     単価が安いことによる。Node の版は buildspec.yml の runtime-versions が

@@ -5,8 +5,10 @@ terraform {
 
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
+      source = "hashicorp/aws"
+      # 6.75 は Lambda の nodejs26.x を受け付けることを確かめた版。
+      # それより前の版は runtime の検証で nodejs26.x を拒む。
+      version = "~> 6.75"
     }
   }
 
