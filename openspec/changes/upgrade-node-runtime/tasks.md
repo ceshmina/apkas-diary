@@ -51,12 +51,21 @@
 
 ## 5. production
 
-- [ ] 5.1 `terraform plan` で、変わるのが2関数の `runtime` だけであることを確かめてから `terraform apply` する
-- [ ] 5.2 適用の後に `terraform plan` が差分を出さないことを確かめる
-- [ ] 5.3 production の写真を1枚選び、4.3 と同じ手順で再変換し、派生画像が変わらないことを確かめる
-- [ ] 5.4 編集アプリケーションの `/login` と `/auth/login` を 4.4 と同じく確かめる
+- [x] 5.1 `terraform plan` で、変わるのが2関数の `runtime` だけであることを確かめてから `terraform apply` する
+  - `0 to add, 2 to change, 0 to destroy`。変わるのは2関数の `runtime` だけ。
+- [x] 5.2 適用の後に `terraform plan` が差分を出さないことを確かめる
+  - `No changes`。2関数の `CodeSha256` は適用の前と同じ。
+- [x] 5.3 production の写真を1枚選び、4.3 と同じ手順で再変換し、派生画像が変わらないことを確かめる
+  - `2026/10/12/20261012-1R300494.jpg`。いま載っている配布物で 2026-10-12 に変換されたもの。元写真の `ContentType` は `binary/octet-stream` だったので、コピーでもその値を保った。
+  - `nodejs:26.mainline.v97` で作り直された4サイズ（6,186 / 73,114 / 251,328 / 794,842 バイト）は、4つとも元と1バイトも違わない。目録で変わったのは `renderedAt` と `updatedAt` だけで、`createdAt` は `2026-10-12T12:48:30.860Z` のまま。
+- [x] 5.4 編集アプリケーションの `/login` と `/auth/login` を 4.4 と同じく確かめる
+  - `/login` が 200、`/auth/login` が `accounts.google.com` への 302（`redirect_uri` は `admin.apkas.net/auth/callback`）、`/` が `/login` への 302、CSS が 200。ログに `nodejs:26.mainline.v97` での起動。
 - [x] 5.5 手元から Node 26 で `npm run build -- production` を行い、配信中の S3 の中身と突き合わせる（design 決定5）
   - 1,577 ページ、本文の書き出し 1,159 件。`dist/` の 1,940 ファイルは、配信中の S3 の 1,940 オブジェクトとキーの集合も ETag（MD5）も一致する。公開手続きを走らせても配信物は変わらない。
   - Lambda の適用（5.1）より先に行った。読むだけで、production の何も変えない。
-- [ ] 5.6 5.5 で差が無ければ、このブランチを `--source-version` に指定して production の公開手続きを起動し、Node 26 でビルドと配信が通ることを確かめる。差があれば起動せず、持ち主に委ねる
-- [ ] 5.7 両アカウントの Lambda が4つとも `nodejs26.x` になったことを確かめる
+- [x] 5.6 5.5 で差が無ければ、このブランチを `--source-version` に指定して production の公開手続きを起動し、Node 26 でビルドと配信が通ることを確かめる。差があれば起動せず、持ち主に委ねる
+  - 起動の直前にもう一度ビルドして突き合わせ、差が無いことを確かめた。
+  - `nodejs` の `26` が選ばれ、`v26.13.0` で 1,577 ページのビルドまで通った。**配信の段は、production への反映に求める確認（`DIARY_DEPLOY_CONFIRMED`）が無いので止まった。** 同期の前に止まっており、配信物には触れていない。
+  - 確認を付けて起動し直すことはしていない。その確認は人が公開を決めるためのもので、編集アプリケーションでは確認の画面を経たときにだけ付く。
+  - 配信の段は aws CLI の `s3 sync` と CloudFront の無効化で、Node の版によらない。Node 26 のビルドから配信までの通しは 4.5 の staging で確かめてある。production で初めて通しになるのは、マージ後に公開ボタンを押したとき。
+- [x] 5.7 両アカウントの Lambda が4つとも `nodejs26.x` になったことを確かめる
