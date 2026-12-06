@@ -21,7 +21,7 @@
 ## 4. staging
 
 - [ ] 4.1 `terraform plan` で、変わるのが2関数の `runtime` だけであることを確かめてから `terraform apply` する
-- [ ] 4.2 `npm run deploy:lambda -- staging` と `npm run deploy:editor -- staging` を行い、`terraform plan` が差分を出さないことを確かめる（design 決定3）
+- [ ] 4.2 適用の後に `terraform plan` が差分を出さないことを確かめる。配布物は作り直さない（design 決定3）
 - [ ] 4.3 1.4 の写真の元写真をアップロード用バケットで自分自身へコピーし直して変換を起こし、4サイズが 1.4 と一致すること、目録の `createdAt` が動いていないことを確かめる
 - [ ] 4.4 編集アプリケーションの `/login` が応答し、`/auth/login` が Google へ転送することを確かめる
 - [ ] 4.5 このブランチを `--source-version` に指定して公開手続きを起動し、Node 26 でビルドと配信が通ることを確かめる
@@ -29,7 +29,7 @@
 ## 5. production
 
 - [ ] 5.1 `terraform plan` で、変わるのが2関数の `runtime` だけであることを確かめてから `terraform apply` する
-- [ ] 5.2 `npm run deploy:lambda -- production` と `npm run deploy:editor -- production` を行い、`terraform plan` が差分を出さないことを確かめる
+- [ ] 5.2 適用の後に `terraform plan` が差分を出さないことを確かめる
 - [ ] 5.3 production の写真を1枚選び、4.3 と同じ手順で再変換し、派生画像が変わらないことを確かめる
 - [ ] 5.4 編集アプリケーションの `/login` と `/auth/login` を 4.4 と同じく確かめる
 - [ ] 5.5 手元から Node 26 で `npm run build -- production` を行い、配信中の S3 の中身と突き合わせる（design 決定5）

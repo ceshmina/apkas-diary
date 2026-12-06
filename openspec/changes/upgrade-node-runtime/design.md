@@ -44,24 +44,34 @@ Lambda のランタイムだけを上げれば予告への対応としては足�
 
 `engines` も `>=26.0.0` に上げる。下限を 22 のまま残すと、手元が 22 のままでも何も言われずにビルドでき、決定2で揃えた意味がなくなる。npm は `engines` を満たさないとき警告を出すだけなので、作業が止まることはない。
 
-### 決定3：ランタイムの切り替えは Terraform、配布物の作り直しは lambroll、の順
+### 決定3：ランタイムは Terraform で切り替え、配布物は作り直さない
 
-`runtime` は Terraform が唯一の宣言元である。順序は次のとおり。
+`runtime` は Terraform が唯一の宣言元である。`terraform apply` でランタイムだけを `nodejs26.x` にすれば、コードは `ignore_changes` にあるので、いま載っている配布物のまま Node 26 で動き始める。そのあと `terraform plan` が差分を出さないことを確かめる。
 
-1. `terraform apply` でランタイムだけを `nodejs26.x` にする。コードは `ignore_changes` にあるので、いま載っている配布物のまま Node 26 で動き始める。
-2. `npm run deploy:lambda` / `npm run deploy:editor` で、Node 26 で作り直した配布物を載せる。lambroll は tfstate から `nodejs26.x` を読むので、関数の設定は 1 と同じ値になる。
-3. `terraform plan` が差分を出さないことを確かめる。
+**lambroll で配布物を作り直すことは、この変更ではしない。** 当初はそうするつもりだったが、配布物を作るスクリプト（`build-lambda.sh` / `build-editor.sh`）は実行時の依存を lockfile ではなく `package.json` の範囲で入れている。作り直せば、その時点の最新に依存が動く。実際に調べると次のとおりだった。
 
-逆順（先に lambroll）は取れない。lambroll は tfstate の `runtime` を読むので、apply の前に走らせても `nodejs22.x` のまま載るだけである。
+| 依存 | lockfile | staging に載っているもの | いま作り直すと |
+| --- | --- | --- | --- |
+| sharp（写真変換） | 0.35.3 | 0.35.3 | 0.35.6 |
+| astro（編集アプリケーション） | 7.1.6 | 7.3.4 | 7.4.14 |
+| @astrojs/node | 11.1.0 | 11.1.6 | 11.1.15 |
 
-1 と 2 のあいだ、関数は Node 22 で作った配布物を Node 26 で動かしている。どちらの配布物も純粋な JavaScript と Node-API の binding でできており、版の違いで読み込めなくなるものはない。万一動かなくても、1 の時点で気づけば `runtime` を戻して apply すれば元に戻る。
+作り直すと、Node の版と依存の版が同時に動き、何で挙動が変わったのかが読めなくなる。proposal のスコープ外に置いた「依存の更新」を、気づかないうちに持ち込むことにもなる。
+
+載っている配布物は、純粋な JavaScript と Node-API の binding（sharp、satteri）でできており、Node の版の違いで読み込めなくなるものはない。それを Node 26 の上で動かして確かめる（決定4）のが、この変更で問うべきことにいちばん近い。
+
+lambroll は次にデプロイするとき tfstate から `nodejs26.x` を読む。ランタイムの値で lambroll と Terraform がずれることはない。
+
+依存が配るたびに動くこと自体は、この変更より前からある問題で、別の change で扱う。
+
+**代替案：作り直して載せ、依存が動いた分も含めて確かめる。** 採らない。差が出たときに Node と依存のどちらのせいかを切り分けられない。
 
 ### 決定4：「変わっていない」は生成物の突き合わせで示す
 
 この変更は配信物を変えないはずのものなので、変えていないことを直接比べる。
 
 - **サイト**: 同じ環境の同じデータから、Node 22 と Node 26 でそれぞれビルドし、`dist/` を突き合わせる。日別ページの整形は編集アプリケーションのプレビューと同じ `renderMarkdown()` を通るので、プレビューの整形が Node 26 で変わらないこともここで分かる。
-- **写真の派生画像**: staging で既にある写真を1枚選び、アップロード用バケットの元写真を自分自身へコピーし直して変換を起こす。できた4サイズを、Node 22 のときに作られていたものと突き合わせる。目録への記録は `createdAt` を `if_not_exists` で包んであり、作り直しで投入日時が動くことはない。
+- **写真の派生画像**: staging で既にある写真を1枚選び、アップロード用バケットの元写真を自分自身へコピーし直して変換を起こす。できた4サイズを、Node 22 のときに作られていたものと突き合わせる。配布物は作り直さない（決定3）ので、sharp の版も同じで、差が出れば Node のせいと言える。目録への記録は `createdAt` を `if_not_exists` で包んであり、作り直しで投入日時が動くことはない。
 - **編集アプリケーション**: 認証を通らなくても応答する `/login` と `/auth/login`（Google への転送。SSM から設定を読めていることも分かる）を確かめる。ログインの先は人が確かめる。
 - **公開手続き**: staging で、このブランチを `--source-version` に指定して CodeBuild を起動し、Node 26 でビルドと配信が通ることを確かめる。マージの前に、ボタンと同じ経路を通せる。
 
@@ -74,15 +84,16 @@ production でも staging と同じく、このブランチを `--source-version
 ## Risks / Trade-offs
 
 - [Node 26 で挙動の変わった API を、依存かこのリポジトリが使っている] → 決定4の突き合わせで差として現れる。staging で止まり、production には進まない。
-- [lambroll のデプロイ後、`terraform plan` に差分が出る] → このリポジトリの既存の見張りがそのまま効く。`runtime` は ignore していないので、lambroll と Terraform の値がずれていれば plan に出る。
+- [Node 22 で作った配布物が Node 26 で動かない] → 決定4の確かめで分かる。分かった時点で `runtime` を戻して apply すれば元に戻る。
+- [次に lambroll で配ったとき、依存が動く] → この変更の前からある問題で、Node の版とは関わらない。別の change で、実行時の依存を lockfile から入れる形に直す。
 - [マージ前にボタンを押すと、公開は `main` の Node 22 のビルドで走る] → 問題にならない。生成物が同じであることは決定4で示してある。マージ後に Node 26 へ切り替わる。
 - [手元に Node 26 が無い] → `.node-version` を読む道具（nvm など）で入れる。README の必要なツールの表に書く。
 
 ## Migration Plan
 
 1. 手元を Node 26 にし、`npm run check` と staging のビルドの突き合わせ（Node 22 / 26）を行う。
-2. staging: `terraform apply` → `deploy:lambda` / `deploy:editor` → `terraform plan` が無差分。写真の再変換、編集アプリケーションの応答、ブランチ指定の CodeBuild を確かめる。
+2. staging: `terraform apply` → `terraform plan` が無差分。写真の再変換、編集アプリケーションの応答、ブランチ指定の CodeBuild を確かめる。
 3. production: 同じ順で適用し、写真の再変換と編集アプリケーションの応答を確かめる。決定5の手順で、ブランチ指定の公開手続きを確かめる。
 4. change を archive し、マージする。
 
-**戻し方**: `runtime` を `nodejs22.x` に戻して apply し、Node 22 で配布物を作り直して載せる。2027-08-31 までは 22 に戻せる。
+**戻し方**: `runtime` を `nodejs22.x` に戻して apply する。配布物は触っていないので、それだけで元に戻る。2027-08-31 までは 22 に戻せる。
