@@ -1,22 +1,32 @@
 ## 1. 上げる前の控え
 
-- [ ] 1.1 両アカウントの Lambda が4つとも `nodejs22.x` であること、コード管理の外にある関数が無いことを `aws lambda list-functions` で確かめる
-- [ ] 1.2 Node 22 で `npm ci` と `npm --prefix lambda/photo-resize install` を行い、`npm run check` の結果を控える
-- [ ] 1.3 Node 22 で `npm run build -- staging` を行い、`dist/` を控える（design 決定4）
-- [ ] 1.4 staging の写真を1枚選び、配信用バケットにある4サイズの派生画像を控える（design 決定4）
+- [x] 1.1 両アカウントの Lambda が4つとも `nodejs22.x` であること、コード管理の外にある関数が無いことを `aws lambda list-functions` で確かめる
+  - ap-northeast-1 に `apkas-diary-{editor,photo-resize}-{staging,production}` の4つだけ。us-east-1 には1つも無い。
+- [x] 1.2 Node 22 で `npm ci` と `npm --prefix lambda/photo-resize install` を行い、`npm run check` の結果を控える
+  - Node 22.23.2。`astro check` は2回とも 66 ファイルで 0 errors / 0 warnings / 0 hints、Biome は 74 ファイルで指摘なし、Lambda の `tsc --noEmit` も通る。
+- [x] 1.3 Node 22 で `npm run build -- staging` を行い、`dist/` を控える（design 決定4）
+  - 409 ページ、`dist/` は 772 ファイル。本文の書き出し（25 件）も控えた。
+- [x] 1.4 staging の写真を1枚選び、配信用バケットにある4サイズの派生画像を控える（design 決定4）
+  - `2024/09/29/20240929-114950.jpg`（20MB の実写）。派生画像は 2026-08-14 に作られたもので、6,084 / 156,552 / 679,652 / 2,728,024 バイト。目録の `createdAt` は `2026-08-14T04:51:34.111Z`。
+  - 載っている配布物の sharp は 0.35.3 で、lockfile と同じ。
 
 ## 2. 版を上げる
 
-- [ ] 2.1 `terraform/modules/photos/main.tf` と `terraform/modules/editor/main.tf` の `runtime` を `nodejs26.x` にする
-- [ ] 2.2 `buildspec.yml` の `runtime-versions` を `nodejs: 26` にする
-- [ ] 2.3 `.node-version` を `26` にし、`package.json` と `lambda/photo-resize/package.json` の `engines` を `>=26.0.0` にする（design 決定2）
-- [ ] 2.4 `terraform/modules/publish/variables.tf` の `build_image` の説明と、README の必要なツールの表を直す
-- [ ] 2.5 版が 22 のまま残っている箇所が無いことを、リポジトリを横断して確かめる
+- [x] 2.1 `terraform/modules/photos/main.tf` と `terraform/modules/editor/main.tf` の `runtime` を `nodejs26.x` にする
+- [x] 2.2 `buildspec.yml` の `runtime-versions` を `nodejs: 26` にする
+- [x] 2.3 `.node-version` を `26` にし、`package.json` と `lambda/photo-resize/package.json` の `engines` を `>=26.0.0` にする（design 決定2）
+  - 2つの lockfile のルートにある `engines` の写しも、Node 26 の `npm install --package-lock-only` で揃えた。変わったのはその1行ずつで、依存の版は動いていない。
+- [x] 2.4 `terraform/modules/publish/variables.tf` の `build_image` の説明と、README の必要なツールの表を直す
+- [x] 2.5 版が 22 のまま残っている箇所が無いことを、リポジトリを横断して確かめる
+  - `nodejs22` / `Node 22` / `>=22` などで横断し、残っているのは lockfile の中の依存自身の `engines`（astro の `>=22.12.0` など）と、archive 済みの change の記録だけ。
 
 ## 3. 手元で確かめる
 
-- [ ] 3.1 Node 26 で依存を入れ直し、`npm run check` が 1.2 と同じ結果になることを確かめる
-- [ ] 3.2 Node 26 で `npm run build -- staging` を行い、`dist/` が 1.3 と一致することを確かめる
+- [x] 3.1 Node 26 で依存を入れ直し、`npm run check` が 1.2 と同じ結果になることを確かめる
+  - Node 26.14.0（npm 11.21.3）。結果は 1.2 と同じ。
+  - この npm は `npm ci` のたびに、esbuild の postinstall が `allowScripts` で承認されていないと警告する。警告だけで、postinstall は走っている（`node_modules/esbuild/bin/esbuild` が x86-64 の実行ファイルに置き換わっている）。
+- [x] 3.2 Node 26 で `npm run build -- staging` を行い、`dist/` が 1.3 と一致することを確かめる
+  - 409 ページ。`dist/` の 772 ファイルと本文の書き出し 25 件が、1.3 と1バイトも違わない。ビルドの出力に Node の非推奨の警告は無い。
 
 ## 4. staging
 

@@ -17,7 +17,7 @@ phases:
   install:
     runtime-versions:
       # .node-version と揃える。ずれると手元と違う結果が出うる。
-      nodejs: 22
+      nodejs: 26
     commands:
       - node --version
       - echo "commit:$CODEBUILD_RESOLVED_SOURCE_VERSION"

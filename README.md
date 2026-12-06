@@ -33,7 +33,7 @@
 
 | ツール | バージョン | 備考 |
 | --- | --- | --- |
-| Node.js | 22 以上 | `.node-version` を参照 |
+| Node.js | 26 以上 | `.node-version` を参照 |
 | Terraform | 1.10 以上 | S3 backend のネイティブロック（`use_lockfile`）を使うため |
 | AWS CLI | v2 | デプロイと bootstrap で使う |
 | lambroll | 1.3 以上 | 写真変換 Lambda と編集アプリケーションのデプロイに使う |

@@ -374,7 +374,7 @@ resource "aws_lambda_function" "resize" {
 
   # この5つは Terraform が唯一の宣言元。function.jsonnet は tfstate から読む。
   # 同じ値が2箇所に書かれる状態を作らない。
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs26.x"
   handler       = "index.handler"
   architectures = ["arm64"]
 

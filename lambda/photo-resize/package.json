@@ -6,7 +6,7 @@
   "description": "アップロードされた元写真から配信用の派生画像を作る Lambda。",
   "//": "ルートの package.json とは独立させている。sharp は Linux 用の native binary を持ち、サイト生成の依存に混ぜたくないため。",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "build": "tsc",
