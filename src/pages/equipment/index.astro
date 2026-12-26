@@ -1,0 +1,99 @@
+---
+import PageHead from '../../components/PageHead.astro'
+import Base from '../../layouts/Base.astro'
+import { equipmentArchives } from '../../lib/site-data.js'
+
+const { cameras, lenses } = await equipmentArchives()
+
+// 片方が1つもなければ、その節を出さない。
+const sections = [
+  { word: 'Cameras', title: 'カメラ', archives: cameras },
+  { word: 'Lenses', title: 'レンズ', archives: lenses },
+].filter(({ archives }) => archives.length > 0)
+---
+
+<Base title="機材別の日記">
+  <PageHead word="Equipment" title="機材別の日記" />
+
+  {sections.length === 0 && <p class="muted">機材の記録はまだありません。</p>}
+
+  {
+    sections.map(({ word, title, archives }) => (
+      <section>
+        {/* 英字は飾り。見出しとして読まれるのは和文だけにする。 */}
+        <h2 class="section-title equipment-title">
+          <span class="section-title-word" aria-hidden="true">
+            {word}
+          </span>
+          {title}
+        </h2>
+        {/*
+          件数の多い順に並べ、件数を添える。並びの理由が見れば分かる。名称は長さが
+          まちまちなので、ピルではなく1行に1つ置く。
+        */}
+        <ul class="equipment-index">
+          {archives.map(({ name, href, entries }) => (
+            <li>
+              <a href={href}>
+                <span class="equipment-name">{name}</span>
+                <span class="equipment-count">{entries.length} 件</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Base>
+
+<style>
+  .equipment-title {
+    margin: 2.6rem 0 1.1rem;
+  }
+
+  section + section .equipment-title {
+    margin-top: 3.6rem;
+  }
+
+  /* 上に強い罫線、行どうしは淡い罫線。エントリの一覧と同じ組み方にする。 */
+  .equipment-index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--fg);
+  }
+
+  .equipment-index li {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .equipment-index a {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    color: inherit;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .equipment-name {
+    min-width: 0;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .equipment-count {
+    flex: none;
+    color: var(--fg-muted);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+  }
+
+  .equipment-index a:hover .equipment-name {
+    color: var(--accent);
+  }
+</style>
