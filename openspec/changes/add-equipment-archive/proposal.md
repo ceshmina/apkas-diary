@@ -48,9 +48,11 @@
 - `src/lib/site-data.ts`: 公開済みエントリの写真と目録から、機材別の集計を1度だけ作る。アーカイブのページ・機材の一覧・日別ページのまとまりが、すべてこの1つの結果を読む。
 - `src/components/EntryList.astro`: 行ごとに並べる写真を、渡す側が指定できるようにする。指定しない一覧の出力は変わらない。
 - `src/components/EquipmentList.astro`: 新規。日別ページの撮影機材のまとまり（カメラのアイコンと、名称の並び）。アイコンは小さな線画の SVG を1つ、この部品の中に書く。外部のライブラリは足さない。
+- `src/components/EquipmentArchive.astro`: 新規。カメラ別とレンズ別のページが共有する中身。
 - `src/pages/cameras/[camera].astro`・`src/pages/lenses/[lens].astro`・`src/pages/equipment/index.astro`: 新規。
 - `src/pages/index.astro`: Archive に「年別」「機材別」の行の名前と、機材別の行を足し、見出しの和文を改める。
 - `src/pages/[year]/[month]/[day].astro`: 本文のあとに撮影機材のまとまりを置く。
+- `src/styles/base.css`・`src/styles/tokens.css`: 使う場所を挙げたコメントだけを直す。
 - `README.md`: 機材別のアーカイブの節を足し、目録を読む用途の記述を直す。
 
 **変わらないもの**
