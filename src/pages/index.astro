@@ -27,42 +27,34 @@ const hasEquipment = cameras.length > 0 || lenses.length > 0
           </span>
           過去の日記
         </h2>
-        {/* 遡る道の種類ごとに1行。行の名前と、その道の導線を組にする。 */}
-        <dl class="archive">
-          <dt>年別</dt>
-          <dd>
-            {/*
-              年は数字だけを見せ、「年」は読み上げにだけ残す。読み上げる語は「2026年」を
-              まるごと持たせる。数字に「年」だけを足す形にすると、読み上げ用の要素が
-              ブロックとして扱われ、「2026 年」と間の空いた名前になる。
-            */}
-            <ul class="year-list">
-              {yearList.map((year) => (
-                <li>
-                  <a class="pill" href={`/${year}`}>
-                    <span aria-hidden="true">{year}</span>
-                    <span class="visually-hidden">{year}年</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </dd>
+        {/*
+          年は数字だけを見せ、「年」は読み上げにだけ残す。読み上げる語は「2026年」を
+          まるごと持たせる。数字に「年」だけを足す形にすると、読み上げ用の要素が
+          ブロックとして扱われ、「2026 年」と間の空いた名前になる。
+        */}
+        <ul class="archive-list">
+          {yearList.map((year) => (
+            <li>
+              <a class="pill" href={`/${year}`}>
+                <span aria-hidden="true">{year}</span>
+                <span class="visually-hidden">{year}年</span>
+              </a>
+            </li>
+          ))}
           {/*
-            機材はここに並べず、一覧のページへの導線を1つだけ置く。ここは最近の日記を読む
-            場所で、並べると機材の一覧がいちばん長いまとまりになる。
+            機材はここに並べず、機材の一覧への導線を1つだけ、年と同じ並びの最後に置く。
+            ここは最近の日記を読む場所で、並べると機材がいちばん長いまとまりになる。語と
+            読み上げは、機材別のアーカイブから一覧へ戻る導線（EquipmentArchive）と揃える。
           */}
           {hasEquipment && (
-            <>
-              <dt>機材別</dt>
-              <dd>
-                <a class="pill" href="/equipment">
-                  <span aria-hidden="true">カメラ・レンズ</span>
-                  <span class="visually-hidden">カメラ・レンズの一覧</span>
-                </a>
-              </dd>
-            </>
+            <li>
+              <a class="pill" href="/equipment">
+                <span aria-hidden="true">Equipment</span>
+                <span class="visually-hidden">機材別の一覧</span>
+              </a>
+            </li>
           )}
-        </dl>
+        </ul>
       </>
     )
   }
@@ -73,29 +65,7 @@ const hasEquipment = cameras.length > 0 || lenses.length > 0
     margin: 3.6rem 0 1.1rem;
   }
 
-  /*
-   * 行の名前を左、導線を右に置く。名前の列は長いほうの名前の幅に揃い、導線が折り返しても
-   * 名前の下には回り込まない。名前は画像の説明（日別ページ）と同じ大きさの淡い字。
-   */
-  .archive {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: baseline;
-    gap: 0.8rem 1rem;
-    margin: 0;
-  }
-
-  .archive dt {
-    color: var(--fg-muted);
-    font-size: 0.78rem;
-    letter-spacing: 0.04em;
-  }
-
-  .archive dd {
-    margin: 0;
-  }
-
-  .year-list {
+  .archive-list {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
