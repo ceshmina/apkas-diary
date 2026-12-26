@@ -1,6 +1,6 @@
 ---
 /**
- * エントリの一覧。トップ・年別・月別・月日ページが共有する。
+ * エントリの一覧。トップ・年別・月別・月日ページと、機材別のアーカイブが共有する。
  *
  * 行は日別ページへの1つのリンクで、日付の部品（DateBlock）・題・本文の写真の縮小画像を
  * 中に置く。
@@ -19,7 +19,7 @@
  * のは、題の不在を「(無題)」と書かないのと同じ扱いである。
  *
  * 日付はどの一覧でも年を含めて示す（`Sep 2026`）。年別・月別の一覧も同じ形にし、
- * 4つの一覧の行を同じ寸法で並べる。
+ * どの一覧の行も同じ寸法で並べる。
  */
 import { dayOf, monthOf, yearOf } from '../lib/date.js'
 import { thumbnailsOf } from '../lib/site-data.js'
@@ -28,10 +28,22 @@ import DateBlock from './DateBlock.astro'
 
 interface Props {
   entries: Entry[]
+  /**
+   * 行に並べる縮小画像の URL を、エントリの日付ごとに渡す。渡さなければ、本文の写真すべてを
+   * 並べる。機材別のアーカイブが、その機材で撮った写真だけに絞るために使う。
+   *
+   * 機材を受け取ってここで選り分ける形にはしない。一覧の部品が目録と機材の規則を知ることに
+   * なる。
+   */
+  thumbnails?: ReadonlyMap<string, string[]>
   emptyMessage?: string
 }
 
-const { entries, emptyMessage = 'エントリはまだありません。' } = Astro.props
+const {
+  entries,
+  thumbnails: thumbnailsByDate,
+  emptyMessage = 'エントリはまだありません。',
+} = Astro.props
 
 /**
  * 1行に載せる縮小画像の数。いちばん多く見える段（9.5 枚）を覆う 10 枚。それより後ろの
@@ -40,10 +52,12 @@ const { entries, emptyMessage = 'エントリはまだありません。' } = As
 const THUMBNAILS_PER_ROW = 10
 
 const rows = await Promise.all(
-  entries.map(async (entry) => ({
-    entry,
-    thumbnails: (await thumbnailsOf(entry)).slice(0, THUMBNAILS_PER_ROW),
-  })),
+  entries.map(async (entry) => {
+    const thumbnails = thumbnailsByDate
+      ? (thumbnailsByDate.get(entry.date) ?? [])
+      : await thumbnailsOf(entry)
+    return { entry, thumbnails: thumbnails.slice(0, THUMBNAILS_PER_ROW) }
+  }),
 )
 
 function hrefOf(date: string): string {

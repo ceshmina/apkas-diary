@@ -1,0 +1,18 @@
+---
+import EquipmentArchive from '../../components/EquipmentArchive.astro'
+import { type EquipmentArchive as Archive, equipmentArchives } from '../../lib/site-data.js'
+
+// 公開済みエントリの写真に使われたレンズだけを生成する。それ以外は 404 になる。
+//
+// スマートフォンやレンズを選べない機材の写真は、レンズの名称を持たないものとして数える
+// （src/lib/equipment.ts）。ここには現れない。
+export async function getStaticPaths() {
+  const { lenses } = await equipmentArchives()
+
+  return lenses.map((archive) => ({ params: { lens: archive.slug }, props: { archive } }))
+}
+
+const { archive } = Astro.props as { archive: Archive }
+---
+
+<EquipmentArchive word="Lens" archive={archive} />

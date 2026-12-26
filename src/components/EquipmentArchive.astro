@@ -1,0 +1,32 @@
+---
+/**
+ * 1つの機材のアーカイブ。カメラ別（`/cameras/<機材>`）とレンズ別（`/lenses/<機材>`）の
+ * ページが共有する。違うのは飾りの語と、渡される集計だけである。
+ *
+ * 部品と並びは年別・月別のページと同じ。縮小画像だけは、**この機材で撮った写真に絞る。**
+ * その機材で撮った日として載っている行に、別の機材の写真だけが見えている状態を作らない
+ * ためである。
+ */
+import Base from '../layouts/Base.astro'
+import type { EquipmentArchive } from '../lib/site-data.js'
+import EntryList from './EntryList.astro'
+import ListLinks from './ListLinks.astro'
+import PageHead from './PageHead.astro'
+
+interface Props {
+  /** 飾りの語。`Camera` か `Lens`。 */
+  word: string
+  archive: EquipmentArchive
+}
+
+const { word, archive } = Astro.props
+const title = `${archive.name} で撮った日記`
+---
+
+<Base title={title}>
+  <PageHead word={word} title={title} count={archive.entries.length} />
+
+  <EntryList entries={archive.entries} thumbnails={archive.thumbnails} />
+
+  <ListLinks links={[{ href: '/equipment', label: 'Equipment', spoken: '機材別の一覧' }]} />
+</Base>

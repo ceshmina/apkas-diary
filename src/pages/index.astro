@@ -2,11 +2,14 @@
 import EntryList from '../components/EntryList.astro'
 import PageHead from '../components/PageHead.astro'
 import Base from '../layouts/Base.astro'
-import { recentEntries, years } from '../lib/site-data.js'
+import { equipmentArchives, recentEntries, years } from '../lib/site-data.js'
 
 // エントリが1件もなくてもビルドは通り、ページも表示される。
 const entries = await recentEntries()
 const yearList = await years()
+
+const { cameras, lenses } = await equipmentArchives()
+const hasEquipment = cameras.length > 0 || lenses.length > 0
 ---
 
 <Base title="apkas-diary" description="個人の日記">
@@ -17,19 +20,19 @@ const yearList = await years()
   {
     yearList.length > 0 && (
       <>
-        {/* Archive は飾りの英字。見出しとして読まれるのは「年別」だけにする。 */}
+        {/* Archive は飾りの英字。見出しとして読まれるのは「過去の日記」だけにする。 */}
         <h2 class="section-title archive-title">
           <span class="section-title-word" aria-hidden="true">
             Archive
           </span>
-          年別
+          過去の日記
         </h2>
         {/*
           年は数字だけを見せ、「年」は読み上げにだけ残す。読み上げる語は「2026年」を
           まるごと持たせる。数字に「年」だけを足す形にすると、読み上げ用の要素が
           ブロックとして扱われ、「2026 年」と間の空いた名前になる。
         */}
-        <ul class="year-list">
+        <ul class="archive-list">
           {yearList.map((year) => (
             <li>
               <a class="pill" href={`/${year}`}>
@@ -38,6 +41,19 @@ const yearList = await years()
               </a>
             </li>
           ))}
+          {/*
+            機材はここに並べず、機材の一覧への導線を1つだけ、年と同じ並びの最後に置く。
+            ここは最近の日記を読む場所で、並べると機材がいちばん長いまとまりになる。語と
+            読み上げは、機材別のアーカイブから一覧へ戻る導線（EquipmentArchive）と揃える。
+          */}
+          {hasEquipment && (
+            <li>
+              <a class="pill" href="/equipment">
+                <span aria-hidden="true">Equipment</span>
+                <span class="visually-hidden">機材別の一覧</span>
+              </a>
+            </li>
+          )}
         </ul>
       </>
     )
@@ -49,7 +65,7 @@ const yearList = await years()
     margin: 3.6rem 0 1.1rem;
   }
 
-  .year-list {
+  .archive-list {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
