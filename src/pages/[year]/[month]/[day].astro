@@ -1,5 +1,6 @@
 ---
 import DateBlock from '../../../components/DateBlock.astro'
+import EquipmentList from '../../../components/EquipmentList.astro'
 import ListLinks from '../../../components/ListLinks.astro'
 import PhotoZoom from '../../../components/PhotoZoom.astro'
 import Base from '../../../layouts/Base.astro'
@@ -13,7 +14,12 @@ import {
   yearOf,
 } from '../../../lib/date.js'
 import { renderMarkdown } from '../../../lib/markdown.js'
-import { type EntryLink, entriesWithNeighbors, photoEquipment } from '../../../lib/site-data.js'
+import {
+  type EntryLink,
+  entriesWithNeighbors,
+  equipmentArchives,
+  photoEquipment,
+} from '../../../lib/site-data.js'
 import type { Entry } from '../../../lib/store/entry.js'
 
 // 入力は公開済みエントリのみ。下書きの日付はパスとして生成されないため、
@@ -43,6 +49,9 @@ const { entry, newer, older } = Astro.props as {
 // ビルド中に1度だけ作られ、すべての日別ページが同じものを見る。記録のない写真には
 // 属性が付かないので、拡大表示にも何も出ない。
 const html = await renderMarkdown(entry.body, await photoEquipment())
+// 本文のあとに並べる撮影機材。機材別のアーカイブと同じ集計から引くので、ここに出る機材の
+// アーカイブは必ずあり、その一覧にはこのエントリが載っている。
+const equipment = (await equipmentArchives()).byDate.get(entry.date)
 const monthDay = monthDayOf(entry.date)
 const dateJa = formatDateJa(entry.date)
 const year = yearOf(entry.date)
@@ -90,6 +99,18 @@ function hrefOf(date: string): string {
     </header>
 
     <div class="body prose" set:html={html} />
+
+    {/*
+     * 撮影機材。その記事についての記録なので、記事の中の最後に置く。前後の導線から下は
+     * 記事を離れる道である。
+     *
+     * 頭（日付・題・場所）には置かない。読みはじめる前に型番の列を読ませることになる。
+     * 下の一覧への導線（ListLinks）にも混ぜない。あちらはどの日にもある日付の道で、機材は
+     * 日によって有ったり無かったりする。混ぜると、どこまでが日付の道か分からなくなる。
+     *
+     * 本文の器の外に置く。拡大表示のスクリプトは器の中だけを見る。
+     */}
+    {equipment && <EquipmentList {...equipment} />}
   </article>
 
   {/*

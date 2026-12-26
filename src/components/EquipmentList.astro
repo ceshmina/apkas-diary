@@ -1,0 +1,124 @@
+---
+/**
+ * 日別ページの撮影機材。カメラのアイコン1つと、その記事の写真を撮った機材の名称の並び。
+ * それぞれの名称から、機材別のアーカイブへ移れる。
+ *
+ * **見出しも「カメラ」「レンズ」の語も付けない。** 記事に添える1行の注記で、読み終えた人の
+ * 目を止めるものではない。カメラを先、レンズを後に並べ、どこからがレンズかは示さない。
+ *
+ * **支援技術には、名称の並びに「撮影機材」という名前を付けて伝える。** アイコンに代替の語を
+ * 持たせると、一覧の外の画像が「撮影機材」と読まれるだけで、後に続く並びとの結び付きが
+ * 伝わらない。一覧の名前なら、一覧に入るときに読まれる。`role="list"` を書くのは、
+ * `list-style: none` にした `ul` を Safari が一覧として伝えないためである。
+ *
+ * 機材が1つもなければ何も出さない。題や場所の不在と同じ扱いで、欠落として示さない。
+ */
+import type { EquipmentArchive } from '../lib/site-data.js'
+
+interface Props {
+  /** 本文に初めて現れる順。 */
+  cameras: EquipmentArchive[]
+  /** 本文に初めて現れる順。 */
+  lenses: EquipmentArchive[]
+}
+
+const { cameras, lenses } = Astro.props
+const equipment = [...cameras, ...lenses]
+---
+
+{
+  equipment.length > 0 && (
+    <div class="equipment">
+      {/* カメラの線画。このサイトのアイコンはこれだけなので、ライブラリは入れずにここに描く。 */}
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2.5 4.5h2.4l1-2h4.2l1 2h2.4a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z" />
+        <circle cx="8" cy="8.9" r="2.4" />
+      </svg>
+      <ul role="list" aria-label="撮影機材">
+        {equipment.map(({ name, href }) => (
+          <li>
+            <a href={href}>
+              <span aria-hidden="true">{name}</span>
+              <span class="visually-hidden">{name} の一覧</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  /*
+   * アイコンと名称の並びを2列に分ける。並びが折り返しても右の列の中に留まるので、2行目
+   * からがアイコンの下に潜らず、名称の頭に揃う。
+   *
+   * 字面は拡大表示の機材・前後の導線の日付と同じ。どれも機械の記録や見出しの添え書きで、
+   * 書き手の言葉ではない。本文との間は、頭のまとまり（日別ページの .entry-head）と本文の
+   * 間と同じだけ空ける。
+   */
+  .equipment {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+    margin-top: 2.6rem;
+    color: var(--fg-muted);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: 0.74rem;
+    line-height: 1.9;
+    letter-spacing: 0.08em;
+  }
+
+  /* 高さを1行ぶんにして、線画を1行目の字の真ん中に置く。線の太さは罫線と同じ 1px。 */
+  .equipment svg {
+    display: block;
+    width: 1rem;
+    height: 1lh;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+
+  /* 名称は途中で折り返さず、入らなければ名称ごと次の行へ送る。 */
+  .equipment ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.7em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 1行に収まらないほど長い名称だけは、その中で折り返す。 */
+  .equipment li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * 区切り。拡大表示の「機種, レンズ」と同じ字にする。前の名称の後ろに付くので、折り返した
+   * 行の頭には来ない。読み上げの代わりの文字は空にする（日別ページの画像の説明の「—」と
+   * 同じ書き方）。
+   */
+  .equipment li:not(:last-child)::after {
+    content: ',';
+    content: ',' / '';
+  }
+
+  /*
+   * 導線であることは淡い下線で示す。一覧への導線（ListLinks）の枠と同じ色で、同じ強さの
+   * 手がかりになる。上下の余白は、行の高さを変えずに押せる高さだけを広げる。
+   */
+  .equipment a {
+    padding: 0.3rem 0;
+    color: inherit;
+    text-decoration-color: var(--border);
+  }
+
+  .equipment a:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+</style>
