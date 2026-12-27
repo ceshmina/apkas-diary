@@ -33,11 +33,15 @@
  * 機材別の集計も、入力を増やさない。**起点は公開済みエントリで、目録の側から始めない。**
  * 目録から始めると、本文に出ていない写真や下書きにだけ貼られた写真の機材が、ページや件数に
  * なってしまう。エントリから始めれば、そういう写真は集計に最初から現れない。
+ *
+ * 場所別の集計（`locationArchives()`）が読むのは、公開済みエントリに書かれた場所だけである。
+ * 目録は引かず、写真の記録から場所を補うこともしない。
  */
 
 import { monthDayOf, yearMonthOf, yearOf } from './date.js'
 import { photoUrl, recentCount } from './env.js'
 import { type Equipment, equipmentOf, equipmentPartsOf } from './equipment.js'
+import { type LocationRegion, regionOf } from './location.js'
 import { imageSourcesOf, renderMarkdown } from './markdown.js'
 import { mapWithConcurrency } from './parallel.js'
 import { photoDateOf, photoPathFromUrl, photoPathOf, photoUrlOfPath } from './photo.js'
@@ -181,9 +185,9 @@ const photoPaths = new Map<string, Promise<string[]>>()
  * 整形は機材の引き当てを渡さずに行う。一覧が要るのは `src` だけで、引き当てを渡すと
  * 目録を読み終えるまで待つことになる。
  *
- * **エントリの日付ごとに1度だけ作る。** トップ・年別・月別・月日ページ・機材別のアーカイブは
- * 同じエントリを繰り返し載せるが、整形は1件につき1度で済む。1日1件なので、日付で一意に
- * 決まる。
+ * **エントリの日付ごとに1度だけ作る。** トップ・年別・月別・月日ページ・機材別と場所別の
+ * アーカイブは同じエントリを繰り返し載せるが、整形は1件につき1度で済む。1日1件なので、
+ * 日付で一意に決まる。
  */
 function photoPathsOf(entry: Entry): Promise<string[]> {
   let found = photoPaths.get(entry.date)
@@ -311,6 +315,59 @@ function addPhoto(
     archive.thumbnails.set(entry.date, [thumbnailUrlOf(path)])
   }
   return archive
+}
+
+/** 場所ごとの日記。 */
+export interface LocationArchives {
+  /** すべての場所。件数の多い順。同数なら名称の順。 */
+  all: Archive[]
+  /** 区分ごとの場所。並びは `all` と同じ。 */
+  byRegion: Record<LocationRegion, Archive[]>
+  /** エントリの日付ごと。場所を持たないエントリは載らない。 */
+  byDate: Map<string, Archive>
+}
+
+let locations: Promise<LocationArchives> | undefined
+
+/**
+ * 場所別の集計。ビルド中に1度だけ作る。
+ *
+ * 機材別の集計と同じく、**場所のページ・場所の一覧・日別ページの導線が、すべてこの1つの
+ * 結果を読む。** 日別ページに導線が出るのは、その場所のアーカイブにそのエントリを足した
+ * ときだけなので、行き先のない導線は作れない。
+ *
+ * **場所を書いていない日は、どこにも数えない。** 書いていないことと、どこかにいたことは
+ * 違う。
+ */
+export function locationArchives(): Promise<LocationArchives> {
+  if (!locations) {
+    locations = buildLocationArchives()
+  }
+  return locations
+}
+
+async function buildLocationArchives(): Promise<LocationArchives> {
+  const tally = new ArchiveTally('/locations', (archive) => archive)
+  const byDate = new Map<string, Archive>()
+
+  for (const entry of [...(await publishedEntries())].sort(byDateDesc)) {
+    const archive = tally.add(entry.location, entry)
+    if (archive) byDate.set(entry.date, archive)
+  }
+
+  const all = tally.finish()
+  // 区分は、まとめたあとの見せる名称で決める。画面に出ている字面と食い違わせない。
+  const inRegion = (region: LocationRegion) => all.filter(({ name }) => regionOf(name) === region)
+
+  return {
+    all,
+    byRegion: {
+      japan: inRegion('japan'),
+      overseas: inRegion('overseas'),
+      other: inRegion('other'),
+    },
+    byDate,
+  }
 }
 
 /** 名称ごとにエントリを集める。エントリは新しい順に渡す。 */

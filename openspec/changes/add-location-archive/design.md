@@ -59,12 +59,12 @@ Minami-Uonuma, Japan        -> minami-uonuma-japan
 
 ### 決定2: 名称をまとめて並べる部分を、機材別の集計から取り出して共有する
 
-`src/lib/site-data.ts` の `EquipmentTally` は、2つの仕事をしている。名称を slug でまとめて字面と件数を決め、並べること。その機材で撮った写真を日付ごとに集めること。前者を `ArchiveTally` に取り出し、場所の集計はそれをそのまま使う。`EquipmentTally` はその上に写真の分だけを足す。
+`src/lib/site-data.ts` の `EquipmentTally` は、2つの仕事をしている。名称を slug でまとめて字面と件数を決め、並べること。その機材で撮った写真を日付ごとに集めること。前者を `ArchiveTally` に取り出し、機材と場所の両方が使う。写真を集める仕事は、機材別の集計の側に残す。
 
 ```
 公開済みエントリ（新しい順）
-   ├─▶ EquipmentTally ×2（写真を1枚ずつ足す）──▶ cameras / lenses / byDate
-   └─▶ ArchiveTally（エントリを1件ずつ足す）──▶ 場所のアーカイブ / 区分ごと / byDate
+   ├─▶ ArchiveTally ×2（写真を1枚ずつ足す）    ──▶ cameras / lenses / byDate
+   └─▶ ArchiveTally ×1（エントリを1件ずつ足す）──▶ all / byRegion / byDate
 ```
 
 - 場所の集計は `locationArchives()` が1度だけ作り、結果を使い回す（`equipmentArchives()` と同じ流儀）。場所のページ、場所の一覧、トップの導線の有無、日別ページの導線のすべてがこれを読む。

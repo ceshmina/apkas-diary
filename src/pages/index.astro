@@ -2,7 +2,7 @@
 import EntryList from '../components/EntryList.astro'
 import PageHead from '../components/PageHead.astro'
 import Base from '../layouts/Base.astro'
-import { equipmentArchives, recentEntries, years } from '../lib/site-data.js'
+import { equipmentArchives, locationArchives, recentEntries, years } from '../lib/site-data.js'
 
 // エントリが1件もなくてもビルドは通り、ページも表示される。
 const entries = await recentEntries()
@@ -10,6 +10,7 @@ const yearList = await years()
 
 const { cameras, lenses } = await equipmentArchives()
 const hasEquipment = cameras.length > 0 || lenses.length > 0
+const hasLocation = (await locationArchives()).all.length > 0
 ---
 
 <Base title="apkas-diary" description="個人の日記">
@@ -42,15 +43,23 @@ const hasEquipment = cameras.length > 0 || lenses.length > 0
             </li>
           ))}
           {/*
-            機材はここに並べず、機材の一覧への導線を1つだけ、年と同じ並びの最後に置く。
-            ここは最近の日記を読む場所で、並べると機材がいちばん長いまとまりになる。語と
-            読み上げは、機材別のアーカイブから一覧へ戻る導線（EquipmentArchive）と揃える。
+            機材と場所はここに並べず、それぞれの一覧への導線を1つずつ、年と同じ並びの最後に
+            置く。ここは最近の日記を読む場所で、並べると機材がいちばん長いまとまりになる。
+            語と読み上げは、それぞれのアーカイブから一覧へ戻る導線と揃える。
           */}
           {hasEquipment && (
             <li>
               <a class="pill" href="/equipment">
                 <span aria-hidden="true">Equipment</span>
                 <span class="visually-hidden">機材別の一覧</span>
+              </a>
+            </li>
+          )}
+          {hasLocation && (
+            <li>
+              <a class="pill" href="/locations">
+                <span aria-hidden="true">Location</span>
+                <span class="visually-hidden">場所別の一覧</span>
               </a>
             </li>
           )}

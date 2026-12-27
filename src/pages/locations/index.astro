@@ -1,0 +1,22 @@
+---
+import ArchiveIndex from '../../components/ArchiveIndex.astro'
+import PageHead from '../../components/PageHead.astro'
+import Base from '../../layouts/Base.astro'
+import { locationArchives } from '../../lib/site-data.js'
+
+const { byRegion } = await locationArchives()
+---
+
+<Base title="場所別の日記">
+  <PageHead word="Location" title="場所別の日記" />
+
+  {/* 国の分からない場所は海外に混ぜず、あるときだけ「その他」に出す（`regionOf()`）。 */}
+  <ArchiveIndex
+    sections={[
+      { word: 'Japan', title: '日本', archives: byRegion.japan },
+      { word: 'Overseas', title: '海外', archives: byRegion.overseas },
+      { word: 'Others', title: 'その他', archives: byRegion.other },
+    ]}
+    emptyMessage="場所の記録はまだありません。"
+  />
+</Base>
