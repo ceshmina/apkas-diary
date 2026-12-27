@@ -18,6 +18,7 @@ import {
   type EntryLink,
   entriesWithNeighbors,
   equipmentArchives,
+  locationArchives,
   photoEquipment,
 } from '../../../lib/site-data.js'
 import type { Entry } from '../../../lib/store/entry.js'
@@ -52,6 +53,9 @@ const html = await renderMarkdown(entry.body, await photoEquipment())
 // 本文のあとに並べる撮影機材。機材別のアーカイブと同じ集計から引くので、ここに出る機材の
 // アーカイブは必ずあり、その一覧にはこのエントリが載っている。
 const equipment = (await equipmentArchives()).byDate.get(entry.date)
+// 場所の行の行き先。場所別のアーカイブと同じ集計から引く。場所を持たない日と、URL を
+// 作れない値（字も数字も含まないもの）の日には無い。
+const locationArchive = (await locationArchives()).byDate.get(entry.date)
 const monthDay = monthDayOf(entry.date)
 const dateJa = formatDateJa(entry.date)
 const year = yearOf(entry.date)
@@ -75,6 +79,10 @@ function hrefOf(date: string): string {
 //
 // 場所を持たない日は行そのものを出さない。タイトルの不在と同じ扱いで、欠落として
 // 示さない。日記の大半は場所を伴わない。
+//
+// 場所の行は、その場所のアーカイブへの導線を兼ねる。見せるのはこの日に書かれた字面の
+// ままで、アーカイブの側の名称には揃えない。読み上げは撮影機材の導線（EquipmentList）と
+// 同じく「〈場所〉 の一覧」にする。
 ---
 
 <Base title={entry.title || dateJa}>
@@ -95,7 +103,20 @@ function hrefOf(date: string): string {
         )
       }
 
-      {entry.location && <p class="location">{entry.location}</p>}
+      {
+        entry.location && (
+          <p class="location">
+            {locationArchive ? (
+              <a href={locationArchive.href}>
+                <span aria-hidden="true">{entry.location}</span>
+                <span class="visually-hidden">{entry.location} の一覧</span>
+              </a>
+            ) : (
+              entry.location
+            )}
+          </p>
+        )
+      }
     </header>
 
     <div class="body prose" set:html={html} />
@@ -217,6 +238,21 @@ function hrefOf(date: string): string {
     font-size: 0.74rem;
     line-height: 1.65;
     letter-spacing: 0.14em;
+  }
+
+  /*
+   * 導線であることは、撮影機材（EquipmentList）と同じ淡い下線で示す。字面は行から
+   * 受け継ぐ。上下の余白は、行の高さを変えずに押せる高さだけを広げる。
+   */
+  .location a {
+    padding: 0.3rem 0;
+    color: inherit;
+    text-decoration-color: var(--border);
+  }
+
+  .location a:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
   }
 
   .body {

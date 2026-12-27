@@ -1,0 +1,29 @@
+---
+/**
+ * 1つの場所のアーカイブ。部品と並びは年別・月別・機材別のページと同じで、縮小画像は
+ * 絞らず、その日の写真をいつもどおり並べる。写真のない日も載る。
+ */
+import EntryList from '../../components/EntryList.astro'
+import ListLinks from '../../components/ListLinks.astro'
+import PageHead from '../../components/PageHead.astro'
+import Base from '../../layouts/Base.astro'
+import { type Archive, locationArchives } from '../../lib/site-data.js'
+
+// 公開済みエントリに書かれた場所だけを生成する。それ以外は 404 になる。
+export async function getStaticPaths() {
+  const { all } = await locationArchives()
+
+  return all.map((archive) => ({ params: { location: archive.slug }, props: { archive } }))
+}
+
+const { archive } = Astro.props as { archive: Archive }
+const title = `${archive.name} の日記`
+---
+
+<Base title={title}>
+  <PageHead word="Location" title={title} count={archive.entries.length} />
+
+  <EntryList entries={archive.entries} />
+
+  <ListLinks links={[{ href: '/locations', label: 'Location', spoken: '場所別の一覧' }]} />
+</Base>

@@ -76,35 +76,6 @@ export function equipmentOf(exif: PhotoExif | undefined): string | undefined {
 }
 
 /**
- * 名称から、機材別のアーカイブの URL の最後の段（slug）を作る。
- *
- *   FE 24-70mm F2.8 GM II  ->  fe-24-70mm-f2-8-gm-ii
- *   LUMIX G 25/F1.7        ->  lumix-g-25-f1-7
- *
- * **`.` を残してはならない。残したページは、生成されていても開けない。** CloudFront
- * Function（`terraform/modules/delivery/functions/rewrite-index.js`）が、最後の段に `.` を
- * 含むパスをファイルとみなし、`/index.html` を補わないためである。`astro preview` はこの
- * 関数を通らないので、手元では気づけない。`/` は段が分かれ、空白は符号化が要る。
- *
- * **slug は URL であると同時に、同じ機材かどうかを決める鍵でもある**（`site-data.ts` の
- * 集計）。大文字小文字・空白・記号だけが違う名称は同じ slug になり、1つの機材にまとまる。
- * 名称の側でまとめてから変換すると、そういう2つが別の機材のまま同じ URL を奪い合う。
- *
- * 規則を変えると、公開済みの URL が切れる。
- *
- * 字も数字も含まない名称からは作れない。`undefined` を返し、呼び出し側は記録が無いものと
- * して扱う。
- */
-export function equipmentSlugOf(name: string): string | undefined {
-  const slug = name
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-|-$/g, '')
-  return slug || undefined
-}
-
-/**
  * レンズの名称を出さない機種。機種名がこれで始まるものが当たる（大文字小文字は無視）。
  *
  * **一覧を持つことは避けたかったが、値だけでは分けられない。** レンズを選べない機材の

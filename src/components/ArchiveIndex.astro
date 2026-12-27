@@ -1,0 +1,105 @@
+---
+/**
+ * アーカイブの一覧。機材の一覧（`/equipment`）と場所の一覧（`/locations`）が共有する。
+ *
+ * 節ごとに題を立て、名称と件数を1行に1つずつ並べる。並びは集計が決めた順（件数の多い順）
+ * のままで、件数を添えるので、並びの理由が見れば分かる。名称は長さがまちまちなので、
+ * ピルでは並べない。
+ *
+ * 中身のない節は、題も含めて出さない。
+ */
+import type { Archive } from '../lib/site-data.js'
+
+interface Props {
+  sections: {
+    /** 飾りの英字。`Cameras` */
+    word: string
+    /** 節の題。`カメラ` */
+    title: string
+    archives: Archive[]
+  }[]
+  /** どの節にも中身がないときの文。 */
+  emptyMessage: string
+}
+
+const { sections, emptyMessage } = Astro.props
+const shown = sections.filter(({ archives }) => archives.length > 0)
+---
+
+{shown.length === 0 && <p class="muted">{emptyMessage}</p>}
+
+{
+  shown.map(({ word, title, archives }) => (
+    <section>
+      {/* 英字は飾り。見出しとして読まれるのは和文だけにする。 */}
+      <h2 class="section-title archive-index-title">
+        <span class="section-title-word" aria-hidden="true">
+          {word}
+        </span>
+        {title}
+      </h2>
+      <ul class="archive-index">
+        {archives.map(({ name, href, entries }) => (
+          <li>
+            <a href={href}>
+              <span class="archive-index-name">{name}</span>
+              <span class="archive-index-count">{entries.length} 件</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}
+
+<style>
+  .archive-index-title {
+    margin: 2.6rem 0 1.1rem;
+  }
+
+  section + section .archive-index-title {
+    margin-top: 3.6rem;
+  }
+
+  /* 上に強い罫線、行どうしは淡い罫線。エントリの一覧と同じ組み方にする。 */
+  .archive-index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--fg);
+  }
+
+  .archive-index li {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .archive-index a {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    color: inherit;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .archive-index-name {
+    min-width: 0;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .archive-index-count {
+    flex: none;
+    color: var(--fg-muted);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+  }
+
+  .archive-index a:hover .archive-index-name {
+    color: var(--accent);
+  }
+</style>
