@@ -37,10 +37,11 @@
 
 import { monthDayOf, yearMonthOf, yearOf } from './date.js'
 import { photoUrl, recentCount } from './env.js'
-import { type Equipment, equipmentOf, equipmentPartsOf, equipmentSlugOf } from './equipment.js'
+import { type Equipment, equipmentOf, equipmentPartsOf } from './equipment.js'
 import { imageSourcesOf, renderMarkdown } from './markdown.js'
 import { mapWithConcurrency } from './parallel.js'
 import { photoDateOf, photoPathFromUrl, photoPathOf, photoUrlOfPath } from './photo.js'
+import { slugOf } from './slug.js'
 import { byDateAsc, byDateDesc, type Entry } from './store/entry.js'
 import { listPhotosByDate } from './store/photo.js'
 import { listAllPublished } from './store/queries.js'
@@ -212,16 +213,20 @@ export async function thumbnailsOf(entry: Entry): Promise<string[]> {
   return (await photoPathsOf(entry)).map(thumbnailUrlOf)
 }
 
-/** 1つの機材（カメラかレンズ）と、それで撮った日記。 */
-export interface EquipmentArchive {
-  /** 見せる名称。最も多くの写真に記録された字面で、読み替えはしない。 */
+/** 1つの名称（機材か場所）でまとめた日記。 */
+export interface Archive {
+  /** 見せる名称。最も多く記録された字面で、読み替えはしない。 */
   name: string
-  /** URL の最後の段。名称だけから決まる（`equipmentSlugOf()`）。 */
+  /** URL の最後の段。名称だけから決まる（`slugOf()`）。 */
   slug: string
   /** アーカイブのページ。 */
   href: string
-  /** この機材で撮った写真を本文に含む公開済みエントリ。新しい順。 */
+  /** 公開済みエントリ。新しい順。 */
   entries: Entry[]
+}
+
+/** 1つの機材（カメラかレンズ）と、それで撮った写真を本文に含む日記。 */
+export interface EquipmentArchive extends Archive {
   /** エントリの日付ごとの、この機材で撮った写真の縮小画像の URL。本文に現れる順。 */
   thumbnails: Map<string, string[]>
 }
@@ -262,8 +267,8 @@ async function buildEquipmentArchives(): Promise<EquipmentArchives> {
   const entries = [...(await publishedEntries())].sort(byDateDesc)
   const pathsOfEntries = await Promise.all(entries.map(photoPathsOf))
 
-  const cameras = new EquipmentTally('/cameras')
-  const lenses = new EquipmentTally('/lenses')
+  const cameras = new ArchiveTally('/cameras', withThumbnails)
+  const lenses = new ArchiveTally('/lenses', withThumbnails)
   const byDate = new Map<string, EntryEquipment>()
 
   for (const [i, entry] of entries.entries()) {
@@ -271,8 +276,8 @@ async function buildEquipmentArchives(): Promise<EquipmentArchives> {
 
     for (const path of pathsOfEntries[i] ?? []) {
       const { camera, lens } = equipmentOfPath.get(path) ?? {}
-      const cameraArchive = cameras.add(camera, entry, path)
-      const lensArchive = lenses.add(lens, entry, path)
+      const cameraArchive = addPhoto(cameras, camera, entry, path)
+      const lensArchive = addPhoto(lenses, lens, entry, path)
       if (cameraArchive) used.cameras.add(cameraArchive)
       if (lensArchive) used.lenses.add(lensArchive)
     }
@@ -285,41 +290,58 @@ async function buildEquipmentArchives(): Promise<EquipmentArchives> {
   return { cameras: cameras.finish(), lenses: lenses.finish(), byDate }
 }
 
-/** カメラかレンズの一方について、機材ごとにエントリと写真を集める。 */
-class EquipmentTally {
+function withThumbnails(archive: Archive): EquipmentArchive {
+  return { ...archive, thumbnails: new Map() }
+}
+
+/** 写真を1枚、それを撮った機材のアーカイブに足す。 */
+function addPhoto(
+  tally: ArchiveTally<EquipmentArchive>,
+  name: string | undefined,
+  entry: Entry,
+  path: string,
+): EquipmentArchive | undefined {
+  const archive = tally.add(name, entry)
+  if (!archive) return undefined
+
+  const photos = archive.thumbnails.get(entry.date)
+  if (photos) {
+    photos.push(thumbnailUrlOf(path))
+  } else {
+    archive.thumbnails.set(entry.date, [thumbnailUrlOf(path)])
+  }
+  return archive
+}
+
+/** 名称ごとにエントリを集める。エントリは新しい順に渡す。 */
+class ArchiveTally<T extends Archive> {
   readonly #basePath: string
-  readonly #archives = new Map<string, EquipmentArchive>()
-  /** slug ごとの、記録された字面とその写真の数。 */
+  readonly #create: (archive: Archive) => T
+  readonly #archives = new Map<string, T>()
+  /** slug ごとの、記録された字面とその数。 */
   readonly #spellings = new Map<string, Map<string, number>>()
 
-  constructor(basePath: string) {
+  /** `create` は、空のアーカイブに、それぞれの集計が持つものを足す。 */
+  constructor(basePath: string, create: (archive: Archive) => T) {
     this.#basePath = basePath
+    this.#create = create
   }
 
-  /** 写真を1枚足す。名称の記録が無いとき、名称と呼べないときは何もしない。 */
-  add(name: string | undefined, entry: Entry, path: string): EquipmentArchive | undefined {
-    const slug = name && equipmentSlugOf(name)
+  /**
+   * 記録を1つ足す。同じエントリを続けて足しても、一覧には1度だけ載る。名称の記録が
+   * 無いとき、名称と呼べないときは何もしない。
+   */
+  add(name: string | undefined, entry: Entry): T | undefined {
+    const slug = name && slugOf(name)
     if (!name || !slug) return undefined
 
     let archive = this.#archives.get(slug)
     if (!archive) {
-      archive = {
-        name,
-        slug,
-        href: `${this.#basePath}/${slug}`,
-        entries: [],
-        thumbnails: new Map(),
-      }
+      archive = this.#create({ name, slug, href: `${this.#basePath}/${slug}`, entries: [] })
       this.#archives.set(slug, archive)
     }
 
-    const photos = archive.thumbnails.get(entry.date)
-    if (photos) {
-      photos.push(thumbnailUrlOf(path))
-    } else {
-      archive.entries.push(entry)
-      archive.thumbnails.set(entry.date, [thumbnailUrlOf(path)])
-    }
+    if (archive.entries.at(-1) !== entry) archive.entries.push(entry)
 
     const spellings = this.#spellings.get(slug) ?? new Map<string, number>()
     spellings.set(name, (spellings.get(name) ?? 0) + 1)
@@ -329,7 +351,7 @@ class EquipmentTally {
   }
 
   /** 見せる名称を決め、一覧に出す順に並べて返す。同じ数のときの順も、ビルドごとに変えない。 */
-  finish(): EquipmentArchive[] {
+  finish(): T[] {
     for (const [slug, archive] of this.#archives) {
       const [mostUsed] = [...(this.#spellings.get(slug) ?? [])].sort(
         ([a, countA], [b, countB]) => countB - countA || compareText(a, b),
